@@ -1050,10 +1050,20 @@
       let ok = false;
       try {
         const resp = await fetch("api/health", { cache: "no-store" });
-        const data = await resp.json();
-        renderCapabilities(data);
-        ok = resp.ok && data.llm;
-        if (!ok && !controller) setStatus("مدل در حال بارگذاری است…", "busy");
+        if (resp.status === 404) {
+          if (!controller) setStatus("فایل Worker روی سرور فعال نیست (404)", "bad");
+        } else {
+          const data = await resp.json();
+          renderCapabilities(data);
+          ok = resp.ok && data.llm;
+          if (!ok && !controller) {
+            const isCf = data.provider === "cloudflare";
+            setStatus(
+              isCf ? "بخش Workers AI در Cloudflare فعال نیست (Binding: AI)" : "مدل در حال بارگذاری است…",
+              isCf ? "bad" : "busy"
+            );
+          }
+        }
       } catch {
         if (!controller) setStatus("ارتباط با سرور برقرار نیست", "bad");
       }
